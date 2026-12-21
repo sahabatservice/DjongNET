@@ -69,3 +69,34 @@ Jalankan dengan `dotnet run`. Jika port `3000` sedang dipakai, `app.Listen(3000)
 | `dotnet run --project src/DjongNET.Cli -- info` | Tampilkan versi, runtime, dan detail OS |
 
 Selanjutnya: [Routing & RPC](./routing-and-rpc.md).
+
+---
+
+## Instalasi Berdasarkan Sistem Operasi
+
+### Windows (PowerShell)
+```powershell
+winget install Microsoft.DotNet.SDK.9
+git clone https://github.com/sahabatservice/DjongNET.git
+cd DjongNET
+dotnet run --project src/DjongNET.Cli -- doctor
+dotnet run --project tests/DjongNET.Tests
+```
+
+### macOS (Homebrew)
+```bash
+brew install --cask dotnet-sdk
+git clone https://github.com/sahabatservice/DjongNET.git
+cd DjongNET
+dotnet run --project src/DjongNET.Cli -- doctor
+dotnet run --project tests/DjongNET.Tests
+```
+
+### Linux (Ubuntu / Debian)
+```bash
+sudo apt-get update && sudo apt-get install -y dotnet-sdk-9.0 git
+git clone https://github.com/sahabatservice/DjongNET.git
+cd DjongNET
+dotnet run --project src/DjongNET.Cli -- doctor
+dotnet run --project tests/DjongNET.Tests
+```

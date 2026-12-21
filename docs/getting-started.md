@@ -69,3 +69,34 @@ Run it with `dotnet run`. If port `3000` is busy, `app.Listen(3000)` automatical
 | `dotnet run --project src/DjongNET.Cli -- info` | Print version, runtime, and OS details |
 
 Next: [Routing & RPC](./routing-and-rpc.md).
+
+---
+
+## Installation by Operating System
+
+### Windows (PowerShell)
+```powershell
+winget install Microsoft.DotNet.SDK.9
+git clone https://github.com/sahabatservice/DjongNET.git
+cd DjongNET
+dotnet run --project src/DjongNET.Cli -- doctor
+dotnet run --project tests/DjongNET.Tests
+```
+
+### macOS (Homebrew)
+```bash
+brew install --cask dotnet-sdk
+git clone https://github.com/sahabatservice/DjongNET.git
+cd DjongNET
+dotnet run --project src/DjongNET.Cli -- doctor
+dotnet run --project tests/DjongNET.Tests
+```
+
+### Linux (Ubuntu / Debian)
+```bash
+sudo apt-get update && sudo apt-get install -y dotnet-sdk-9.0 git
+git clone https://github.com/sahabatservice/DjongNET.git
+cd DjongNET
+dotnet run --project src/DjongNET.Cli -- doctor
+dotnet run --project tests/DjongNET.Tests
+```
