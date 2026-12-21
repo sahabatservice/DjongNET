@@ -9,6 +9,18 @@ internal static class DocsBuilder
 {
     private sealed record DocChapter(string Slug, string Title, string TitleId);
 
+    private sealed record EcosystemProject(string Name, string BaseUrl, string Tagline);
+
+    private static readonly EcosystemProject[] Ecosystem =
+    [
+        new("DjongJS", "https://sahabatservice.github.io/DjongJS/", "Node.js 22+ & Signals"),
+        new("DjongPY", "https://sahabatservice.github.io/DjongPY/", "Python 3.11+ & ASGI 3.0"),
+        new("DjongPHP", "https://sahabatservice.github.io/DjongPHP/", "PHP 8.1+ & 0 Composer"),
+        new("DjongNET", "https://sahabatservice.github.io/DjongNET/", ".NET 9 & 0 NuGet"),
+        new("DjongGO", "https://sahabatservice.github.io/DjongGO/", "Go & Single Binary"),
+        new("DjongRS", "https://sahabatservice.github.io/DjongRS/", "Rust & Pure std"),
+    ];
+
     private static readonly DocChapter[] Chapters =
     [
         new("getting-started", "Getting Started", "Memulai"),
@@ -286,6 +298,47 @@ internal static class DocsBuilder
         return string.Join('\n', outBlocks);
     }
 
+    private static string RenderEcosystemSwitcher(bool isId)
+    {
+        var suffix = isId ? "id/" : "";
+        var heading = isId ? "Ekosistem Djong" : "Djong Ecosystem";
+        var sb = new StringBuilder();
+        sb.Append($"<div class=\"eco-switch\"><div class=\"nav-label\">{Esc(heading)}</div><div class=\"eco-pills\">");
+        foreach (var item in Ecosystem)
+        {
+            var href = item.BaseUrl + suffix;
+            if (item.Name == "DjongNET")
+            {
+                sb.Append($"<a class=\"eco-pill active\" href=\"{Esc(href)}\" aria-current=\"page\">{Esc(item.Name)}</a>");
+            }
+            else
+            {
+                sb.Append($"<a class=\"eco-pill\" href=\"{Esc(href)}\" target=\"_blank\" rel=\"noopener noreferrer\">{Esc(item.Name)}</a>");
+            }
+        }
+        sb.Append("</div></div>");
+        return sb.ToString();
+    }
+
+    private static string RenderEcosystemPromo(bool isId)
+    {
+        var suffix = isId ? "id/" : "";
+        var heading = isId ? "Ekosistem Djong — Bahasa Lain" : "Djong Ecosystem — Other Languages";
+        var sb = new StringBuilder();
+        sb.Append($"<section class=\"eco-promo\" aria-label=\"{Esc(heading)}\"><h2>{Esc(heading)}</h2><div class=\"eco-grid\">");
+        foreach (var item in Ecosystem)
+        {
+            if (item.Name == "DjongNET") continue;
+            var href = item.BaseUrl + suffix;
+            sb.Append($"<a class=\"eco-card\" href=\"{Esc(href)}\" target=\"_blank\" rel=\"noopener noreferrer\">");
+            sb.Append($"<span class=\"eco-card-name\">{Esc(item.Name)}</span>");
+            sb.Append($"<span class=\"eco-card-tag\">{Esc(item.Tagline)}</span>");
+            sb.Append("</a>");
+        }
+        sb.Append("</div></section>");
+        return sb.ToString();
+    }
+
     private static string PageShell(string title, string lang, string activeSlug, string bodyHtml, string rootPrefix)
     {
         var isId = lang == "id";
@@ -313,6 +366,8 @@ internal static class DocsBuilder
 
         var enHref = $"{rootPrefix}{activeSlug}.html";
         var idHref = $"{rootPrefix}id/{activeSlug}.html";
+        var ecoSwitchHtml = RenderEcosystemSwitcher(isId);
+        var ecoPromoHtml = RenderEcosystemPromo(isId);
 
         return $$"""
 <!doctype html>
@@ -375,6 +430,18 @@ internal static class DocsBuilder
     .pager-next { text-align: right; }
     .pager-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
     .pager-title { font-size: 15px; font-weight: 600; color: var(--accent); }
+    .eco-switch { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+    .eco-pills { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px; }
+    .eco-pill { display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--muted); border: 1px solid var(--border); background: var(--bg); text-decoration: none; }
+    .eco-pill:hover { color: var(--heading); border-color: var(--accent); }
+    .eco-pill.active { color: var(--accent); border-color: rgba(56, 189, 248, 0.45); background: var(--accent-soft); font-weight: 600; }
+    .eco-promo { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--border); }
+    .eco-promo h2 { margin: 0 0 14px; font-size: 17px; color: var(--heading); }
+    .eco-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+    .eco-card { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); text-decoration: none; }
+    .eco-card:hover { border-color: var(--accent); background: #131f33; }
+    .eco-card-name { font-size: 14px; font-weight: 600; color: var(--accent); }
+    .eco-card-tag { font-size: 12px; color: var(--muted); line-height: 1.4; }
     @media (max-width: 860px) { body { grid-template-columns: 1fr; } aside { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); } main { padding: 20px 18px 48px; } .pager { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -385,6 +452,7 @@ internal static class DocsBuilder
     </a>
     <div class="nav-label">{{(isId ? "Dokumentasi" : "Documentation")}}</div>
     <ul>{{navSb}}</ul>
+    {{ecoSwitchHtml}}
     <div class="sidebar-footer">
       <a href="{{rootPrefix}}playground.html">Live Playground</a>
       <a href="https://github.com/sahabatservice/DjongNET" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
@@ -401,6 +469,7 @@ internal static class DocsBuilder
     </div>
     <article>{{bodyHtml}}</article>
     <nav class="pager" aria-label="Page navigation">{{prevCard}}{{nextCard}}</nav>
+    {{ecoPromoHtml}}
   </main>
   <script>
     function copyCode(btn) {
