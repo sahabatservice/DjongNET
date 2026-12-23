@@ -168,6 +168,7 @@ public static class DjongMiddlewares
         };
     }
 
+    /// <summary>Reads the value of the named cookie from the request <c>Cookie</c> header, or <see langword="null"/> if absent.</summary>
     private static string? ReadCookie(DjongContext ctx, string name)
     {
         if (!ctx.Headers.TryGetValue("cookie", out var raw)) return null;

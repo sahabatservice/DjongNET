@@ -16,6 +16,7 @@ public sealed class DjongServer : IDisposable
     /// <summary>Base URL such as <c>http://localhost:3000</c>.</summary>
     public string Url { get; }
 
+    /// <summary>Initializes a running server bound to <paramref name="listener"/> and starts its accept loop.</summary>
     internal DjongServer(DjongApp app, HttpListener listener, string host, int port)
     {
         _app = app;
@@ -25,6 +26,7 @@ public sealed class DjongServer : IDisposable
         _loop = Task.Run(AcceptLoop);
     }
 
+    /// <summary>Continuously accepts incoming HTTP connections until the server is stopped.</summary>
     private async Task AcceptLoop()
     {
         while (!_cts.IsCancellationRequested && _listener.IsListening)
@@ -36,6 +38,7 @@ public sealed class DjongServer : IDisposable
         }
     }
 
+    /// <summary>Adapts a raw <see cref="HttpListenerContext"/> into a <see cref="DjongApp"/> request and writes the response.</summary>
     private async Task Serve(HttpListenerContext raw)
     {
         try
@@ -80,6 +83,7 @@ public sealed class DjongServer : IDisposable
     public void Dispose() => Stop();
 }
 
+/// <summary>HTTP server startup helpers on <see cref="DjongApp"/>.</summary>
 public sealed partial class DjongApp
 {
     /// <summary>

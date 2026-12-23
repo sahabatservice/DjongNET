@@ -1,5 +1,6 @@
 namespace DjongNET;
 
+/// <summary>Batteries-included subsystem properties and helpers on <see cref="DjongApp"/>.</summary>
 public sealed partial class DjongApp
 {
     private IDjongDb? _db;

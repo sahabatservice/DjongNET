@@ -9,8 +9,10 @@ internal static class DocsBuilder
 {
     private const string SiteBaseUrl = "https://sahabatservice.github.io/DjongNET";
 
+    /// <summary>Metadata for a bilingual documentation chapter.</summary>
     private sealed record DocChapter(string Slug, string Title, string TitleId);
 
+    /// <summary>Metadata for a sibling framework in the Djong ecosystem.</summary>
     private sealed record EcosystemProject(string Name, string BaseUrl, string Tagline);
 
     private static readonly EcosystemProject[] Ecosystem =
@@ -106,6 +108,7 @@ internal static class DocsBuilder
         return 0;
     }
 
+    /// <summary>Walks parent directories from <paramref name="start"/> until a <c>docs/</c> directory is found.</summary>
     private static string FindRepoRoot(string start)
     {
         var dir = new DirectoryInfo(Path.GetFullPath(start));
@@ -117,8 +120,10 @@ internal static class DocsBuilder
         return Path.GetFullPath(start);
     }
 
+    /// <summary>HTML-encodes text for safe embedding in generated markup.</summary>
     private static string Esc(string s) => WebUtility.HtmlEncode(s);
 
+    /// <summary>Escapes characters for safe inclusion inside JSON-LD string literals.</summary>
     private static string JsonEsc(string s)
     {
         var sb = new StringBuilder(s.Length);
@@ -139,6 +144,7 @@ internal static class DocsBuilder
         return sb.ToString();
     }
 
+    /// <summary>Renders canonical, hreflang, Open Graph, Twitter Card, and JSON-LD head tags for a chapter page.</summary>
     private static string RenderSeoHead(string title, string lang, string activeSlug)
     {
         var isId = lang == "id";
@@ -188,6 +194,7 @@ internal static class DocsBuilder
 """;
     }
 
+    /// <summary>Generates the <c>robots.txt</c> file allowing search engines and AI crawlers.</summary>
     private static string BuildRobotsTxt() =>
         $"""
 User-agent: *
@@ -211,6 +218,7 @@ Allow: /
 Sitemap: {SiteBaseUrl}/sitemap.xml
 """;
 
+    /// <summary>Generates the XML sitemap listing all English, Indonesian, and playground pages.</summary>
     private static string BuildSitemapXml()
     {
         var sb = new StringBuilder();
@@ -231,6 +239,7 @@ Sitemap: {SiteBaseUrl}/sitemap.xml
         return sb.ToString();
     }
 
+    /// <summary>Generates the <c>llms.txt</c> overview manifest for AI assistants.</summary>
     private static string BuildLlmsTxt()
     {
         var sb = new StringBuilder();
@@ -266,12 +275,14 @@ Sitemap: {SiteBaseUrl}/sitemap.xml
         return sb.ToString();
     }
 
+    /// <summary>Converts heading text into a lowercase hyphenated HTML anchor slug.</summary>
     private static string Slugify(string text)
     {
         var cleaned = Regex.Replace(text.ToLowerInvariant(), @"[^a-z0-9\s-]", "").Trim();
         return Regex.Replace(cleaned, @"\s+", "-");
     }
 
+    /// <summary>Sanitizes link URLs and rewrites relative <c>.md</c> references to <c>.html</c>.</summary>
     private static string NormalizeHref(string href)
     {
         var trimmed = href.Trim();
@@ -280,6 +291,7 @@ Sitemap: {SiteBaseUrl}/sitemap.xml
         return Regex.Replace(trimmed, @"\.md(#.*)?$", ".html$1", RegexOptions.IgnoreCase);
     }
 
+    /// <summary>Renders inline Markdown syntax (code spans, links, bold, and italic) on already HTML-escaped text.</summary>
     private static string RenderInline(string escapedText)
     {
         var codeTokens = new List<string>();
@@ -308,6 +320,7 @@ Sitemap: {SiteBaseUrl}/sitemap.xml
         return text;
     }
 
+    /// <summary>Splits a pipe-delimited Markdown table row into trimmed cell strings.</summary>
     private static string[] ParseTableCells(string line)
     {
         var trimmed = line.Trim();
@@ -316,6 +329,7 @@ Sitemap: {SiteBaseUrl}/sitemap.xml
         return trimmed.Split('|').Select(c => c.Trim()).ToArray();
     }
 
+    /// <summary>Returns <see langword="true"/> when <paramref name="line"/> is a valid GFM table header separator row.</summary>
     private static bool IsTableSeparator(string line)
     {
         var trimmed = line.Trim();
@@ -324,6 +338,7 @@ Sitemap: {SiteBaseUrl}/sitemap.xml
         return cells.Length > 0 && cells.All(c => Regex.IsMatch(c, @"^:?-{3,}:?$"));
     }
 
+    /// <summary>Converts a Markdown document into HTML blocks (headings, code fences, tables, lists, blockquotes, and paragraphs).</summary>
     private static string RenderMarkdown(string md)
     {
         var rawLines = md.Replace("\r\n", "\n").Split('\n');
@@ -451,6 +466,7 @@ Sitemap: {SiteBaseUrl}/sitemap.xml
         return string.Join('\n', outBlocks);
     }
 
+    /// <summary>Renders the sidebar pill switcher linking to all sibling Djong ecosystem sites.</summary>
     private static string RenderEcosystemSwitcher(bool isId)
     {
         var suffix = isId ? "id/" : "";
@@ -473,6 +489,7 @@ Sitemap: {SiteBaseUrl}/sitemap.xml
         return sb.ToString();
     }
 
+    /// <summary>Renders the footer promo grid showcasing sibling frameworks in the Djong ecosystem.</summary>
     private static string RenderEcosystemPromo(bool isId)
     {
         var suffix = isId ? "id/" : "";
@@ -492,6 +509,7 @@ Sitemap: {SiteBaseUrl}/sitemap.xml
         return sb.ToString();
     }
 
+    /// <summary>Wraps rendered chapter HTML in the full responsive documentation layout shell.</summary>
     private static string PageShell(string title, string lang, string activeSlug, string bodyHtml, string rootPrefix)
     {
         var isId = lang == "id";
@@ -642,6 +660,7 @@ Sitemap: {SiteBaseUrl}/sitemap.xml
 """;
     }
 
+    /// <summary>Returns the standalone interactive DjongNET Live Playground HTML page.</summary>
     private static string PlaygroundPage() => """
 <!doctype html>
 <html lang="en">

@@ -44,12 +44,14 @@ public sealed class DjongDB : IDjongDb
         if (path is not null && File.Exists(path)) Load(path);
     }
 
+    /// <summary>Returns the backing row list for <paramref name="name"/>, creating it if absent.</summary>
     private List<JsonObject> Table(string name)
     {
         if (!_tables.TryGetValue(name, out var t)) _tables[name] = t = [];
         return t;
     }
 
+    /// <summary>Checks whether <paramref name="row"/> matches all key-value equality filters in <paramref name="where"/>.</summary>
     private static bool Matches(JsonObject row, Dictionary<string, object?>? where)
     {
         if (where is null) return true;
@@ -133,6 +135,7 @@ public sealed class DjongDB : IDjongDb
         }
     }
 
+    /// <summary>Loads tables and auto-increment sequences from the JSON snapshot at <paramref name="path"/>.</summary>
     private void Load(string path)
     {
         var root = JsonNode.Parse(File.ReadAllText(path)) as JsonObject;

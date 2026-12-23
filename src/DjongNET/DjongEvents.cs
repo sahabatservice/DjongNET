@@ -12,6 +12,7 @@ public sealed class DjongEvents
     private readonly object _gate = new();
     private readonly List<(string Pattern, Regex Rx, Func<string, object?, Task> Handler)> _subs = [];
 
+    /// <summary>Compiles a dot-delimited wildcard event pattern into a regular expression.</summary>
     private static Regex Compile(string pattern)
     {
         if (pattern is "*" or "**") return new Regex("^.*$", RegexOptions.Compiled | RegexOptions.Singleline);

@@ -216,6 +216,7 @@ public static class DjongSecurity
         return true;
     }
 
+    /// <summary>Returns <see langword="true"/> if <paramref name="ip"/> falls in a private, loopback, link-local, or reserved range.</summary>
     private static bool IsPrivateOrReservedIp(IPAddress ip)
     {
         if (ip.IsIPv4MappedToIPv6) return true;
@@ -273,6 +274,7 @@ public static class DjongSecurity
         return result;
     }
 
+    /// <summary>Returns <see langword="true"/> if <paramref name="key"/> contains any configured sensitive key fragment.</summary>
     private static bool IsSensitiveKey(string key)
     {
         foreach (var fragment in SensitiveKeyFragments)
@@ -283,6 +285,7 @@ public static class DjongSecurity
         return false;
     }
 
+    /// <summary>Recursively redacts sensitive entries inside dictionaries, JSON nodes, and sequences.</summary>
     private static object? RedactValue(object? value) => value switch
     {
         null => null,
@@ -296,6 +299,7 @@ public static class DjongSecurity
         _ => value
     };
 
+    /// <summary>Clones an object dictionary while masking sensitive keys and nested values.</summary>
     private static Dictionary<string, object?> RedactObjectDictionary(IDictionary<string, object?> dict)
     {
         var result = new Dictionary<string, object?>(dict.Count);
@@ -306,6 +310,7 @@ public static class DjongSecurity
         return result;
     }
 
+    /// <summary>Clones a string dictionary while masking sensitive keys.</summary>
     private static Dictionary<string, object?> RedactStringDictionary(IDictionary<string, string> dict)
     {
         var result = new Dictionary<string, object?>(dict.Count);
@@ -316,6 +321,7 @@ public static class DjongSecurity
         return result;
     }
 
+    /// <summary>Clones a <see cref="JsonObject"/> while masking sensitive keys and nested structures.</summary>
     private static JsonObject RedactJsonObject(JsonObject obj)
     {
         var result = new JsonObject();
@@ -333,6 +339,7 @@ public static class DjongSecurity
         return result;
     }
 
+    /// <summary>Clones a <see cref="JsonArray"/> while recursively masking sensitive fields in nested elements.</summary>
     private static JsonArray RedactJsonArray(JsonArray arr)
     {
         var result = new JsonArray();

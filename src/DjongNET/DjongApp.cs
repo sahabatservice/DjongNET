@@ -13,6 +13,7 @@ public sealed class SchemaException : Exception
 {
     public List<Dictionary<string, string>> Errors { get; }
 
+    /// <summary>Initializes a new <see cref="SchemaException"/> with the collected validation errors.</summary>
     public SchemaException(List<Dictionary<string, string>> errors) : base("Validation failed")
     {
         Errors = errors;
@@ -30,12 +31,19 @@ public sealed class DjongSchema
     private bool _intOnly;
     private readonly Dictionary<string, DjongSchema> _shape = new();
 
+    /// <summary>Creates a schema node of the specified primitive or object <paramref name="kind"/>.</summary>
     private DjongSchema(string kind) => Kind = kind;
 
+    /// <summary>Creates a string validation schema.</summary>
     public static DjongSchema String() => new("string");
+
+    /// <summary>Creates a numeric validation schema.</summary>
     public static DjongSchema Number() => new("number");
+
+    /// <summary>Creates a boolean validation schema.</summary>
     public static DjongSchema Boolean() => new("boolean");
 
+    /// <summary>Creates an object validation schema with the specified field definitions.</summary>
     public static DjongSchema Object(Dictionary<string, DjongSchema> shape)
     {
         var s = new DjongSchema("object");
@@ -43,12 +51,22 @@ public sealed class DjongSchema
         return s;
     }
 
+    /// <summary>Marks this schema field as optional so <see langword="null"/> or missing values are accepted.</summary>
     public DjongSchema Optional() { _optional = true; return this; }
+
+    /// <summary>Attaches a human-readable description used in JSON Schema and MCP metadata.</summary>
     public DjongSchema Describe(string text) { Description = text; return this; }
+
+    /// <summary>Sets the minimum string length or numeric value constraint.</summary>
     public DjongSchema Min(double n) { _min = n; return this; }
+
+    /// <summary>Sets the maximum string length or numeric value constraint.</summary>
     public DjongSchema Max(double n) { _max = n; return this; }
+
+    /// <summary>Restricts a numeric schema to whole integer values.</summary>
     public DjongSchema Int() { _intOnly = true; return this; }
 
+    /// <summary>Validates <paramref name="node"/> against this schema and returns the parsed value, or throws <see cref="SchemaException"/>.</summary>
     public JsonNode? Parse(JsonNode? node, string path = "root")
     {
         if (node is null)
@@ -110,6 +128,7 @@ public sealed class DjongSchema
         }
     }
 
+    /// <summary>Converts this schema definition into a standard JSON Schema object.</summary>
     public JsonObject ToJsonSchema()
     {
         var o = new JsonObject { ["type"] = Kind == "number" && _intOnly ? "integer" : Kind };
@@ -137,11 +156,13 @@ public sealed class DjongAuth
     private readonly ConcurrentDictionary<string, long> _revokedTokens = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, (int Count, long LockoutUntil)> _loginAttempts = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Initializes an authentication helper with the given HMAC signing <paramref name="secret"/> (or a random 32-byte key).</summary>
     public DjongAuth(string? secret = null)
     {
         _secret = Encoding.UTF8.GetBytes(secret ?? Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
     }
 
+    /// <summary>Hashes a plaintext password using PBKDF2-SHA256 with a random 16-byte salt.</summary>
     public string HashPassword(string password)
     {
         var salt = RandomNumberGenerator.GetBytes(16);
@@ -149,6 +170,7 @@ public sealed class DjongAuth
         return $"pbkdf2${Convert.ToHexString(salt)}${Convert.ToHexString(hash)}";
     }
 
+    /// <summary>Verifies a plaintext password against a stored PBKDF2-SHA256 hash using constant-time comparison.</summary>
     public bool VerifyPassword(string password, string stored)
     {
         var parts = stored.Split('$');
@@ -261,9 +283,11 @@ public sealed class DjongAuth
     /// <summary>Clears recorded failed login attempts and any active lockout for <paramref name="key"/>.</summary>
     public void ResetLoginAttempts(string key) => _loginAttempts.TryRemove(key, out _);
 
+    /// <summary>Encodes bytes as an unpadded URL-safe Base64 string.</summary>
     private static string Base64Url(byte[] data) =>
         Convert.ToBase64String(data).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
+    /// <summary>Decodes an unpadded URL-safe Base64 string back into raw bytes.</summary>
     private static byte[] FromBase64Url(string input)
     {
         var s = input.Replace('-', '+').Replace('_', '/');
@@ -290,6 +314,7 @@ public sealed class DjongContext
     public byte[] ResBody { get; set; } = [];
     public bool Sent { get; set; }
 
+    /// <summary>Initializes a new request context from HTTP method, raw URL path, headers, body bytes, and client IP.</summary>
     public DjongContext(string method, string rawPath, Dictionary<string, string>? headers = null, byte[]? rawBody = null, string clientIp = "127.0.0.1")
     {
         Method = method.ToUpperInvariant();
@@ -312,6 +337,7 @@ public sealed class DjongContext
         ClientIp = clientIp;
     }
 
+    /// <summary>Serializes <paramref name="data"/> as UTF-8 JSON and sets the response status code.</summary>
     public void Json(object? data, int status = 200)
     {
         Status = status;
@@ -320,6 +346,7 @@ public sealed class DjongContext
         Sent = true;
     }
 
+    /// <summary>Writes a UTF-8 plain-text response with the specified HTTP status code.</summary>
     public void Text(string content, int status = 200)
     {
         Status = status;
@@ -349,6 +376,7 @@ public sealed class DjongContext
     }
 }
 
+/// <summary>Middleware delegate that intercepts a request context and optionally invokes <paramref name="next"/>.</summary>
 public delegate Task DjongMiddleware(DjongContext ctx, Func<Task> next);
 
 /// <summary>Zero-dependency full-stack .NET 9 application runtime.</summary>
@@ -364,6 +392,7 @@ public sealed partial class DjongApp
 
     public DjongAuth Auth { get; }
 
+    /// <summary>Initializes a new <see cref="DjongApp"/> instance with optional signing secret, body size limit, and default security headers.</summary>
     public DjongApp(string name = "DjongNET App", string? secret = null, int maxBodyBytes = 1_048_576, bool autoSecurity = true)
     {
         Name = name;
@@ -381,12 +410,14 @@ public sealed partial class DjongApp
         }
     }
 
+    /// <summary>Registers a middleware delegate in the request pipeline, optionally associated with a plugin.</summary>
     public DjongApp Use(DjongMiddleware middleware, string? pluginName = null)
     {
         _middlewares.Add((middleware, pluginName, true));
         return this;
     }
 
+    /// <summary>Installs a named plugin by running its setup callback and storing its optional teardown hook.</summary>
     public DjongApp Plugin(string name, Func<DjongApp, Action<DjongApp>?> setup)
     {
         if (_plugins.ContainsKey(name)) Unplug(name);
@@ -395,6 +426,7 @@ public sealed partial class DjongApp
         return this;
     }
 
+    /// <summary>Temporarily disables a registered plugin and its associated middlewares.</summary>
     public bool DisablePlugin(string name)
     {
         if (!_plugins.TryGetValue(name, out var p)) return false;
@@ -404,6 +436,7 @@ public sealed partial class DjongApp
         return true;
     }
 
+    /// <summary>Re-enables a previously disabled plugin and its associated middlewares.</summary>
     public bool EnablePlugin(string name)
     {
         if (!_plugins.TryGetValue(name, out var p)) return false;
@@ -413,6 +446,7 @@ public sealed partial class DjongApp
         return true;
     }
 
+    /// <summary>Removes a plugin, strips its middlewares, and invokes its teardown callback if present.</summary>
     public bool Unplug(string name)
     {
         if (!_plugins.Remove(name, out var p)) return false;
@@ -421,6 +455,7 @@ public sealed partial class DjongApp
         return true;
     }
 
+    /// <summary>Registers an asynchronous route handler for the specified HTTP method and path pattern.</summary>
     public DjongApp Route(string method, string pattern, Func<DjongContext, Task> handler)
     {
         var norm = pattern == "/" ? "/" : "/" + pattern.Trim('/');
@@ -429,18 +464,22 @@ public sealed partial class DjongApp
         return this;
     }
 
+    /// <summary>Registers a synchronous GET route handler for <paramref name="pattern"/>.</summary>
     public DjongApp Get(string pattern, Action<DjongContext> handler) =>
         Route("GET", pattern, ctx => { handler(ctx); return Task.CompletedTask; });
 
+    /// <summary>Registers a synchronous POST route handler for <paramref name="pattern"/>.</summary>
     public DjongApp Post(string pattern, Action<DjongContext> handler) =>
         Route("POST", pattern, ctx => { handler(ctx); return Task.CompletedTask; });
 
+    /// <summary>Registers a named Zero-API RPC action with optional schema validation.</summary>
     public DjongApp Action(string name, DjongSchema? schema, Func<JsonNode?, DjongContext, object?> handler)
     {
         _actions[name] = (schema, (input, ctx) => Task.FromResult(handler(input, ctx)));
         return this;
     }
 
+    /// <summary>Enables the built-in MCP JSON-RPC endpoint (<c>/__djong/mcp</c>) and <c>/__djong/llms.txt</c> manifest.</summary>
     public DjongApp EnableMcp()
     {
         Get("/__djong/llms.txt", ctx =>
@@ -521,6 +560,7 @@ public sealed partial class DjongApp
         return sb.ToString();
     }
 
+    /// <summary>Executes the middleware pipeline and dispatches a synthetic or live HTTP request through the application.</summary>
     public async Task<DjongContext> HandleAsync(string method, string rawPath, Dictionary<string, string>? headers = null, byte[]? rawBody = null, string clientIp = "127.0.0.1")
     {
         var ctx = new DjongContext(method, rawPath, headers, rawBody, clientIp);
@@ -719,6 +759,7 @@ if (typeof globalThis !== 'undefined') {
 }
 """;
 
+    /// <summary>Renders the built-in DjongNET Studio inspection HTML page.</summary>
     private string RenderStudioHtml()
     {
         static string enc(string? s) => WebUtility.HtmlEncode(s ?? "");

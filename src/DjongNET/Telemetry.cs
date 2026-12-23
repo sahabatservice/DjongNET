@@ -107,6 +107,7 @@ public sealed class DjongTelemetry
         return sb.ToString();
     }
 
+    /// <summary>Escapes backslashes, quotes, and newlines for Prometheus label values.</summary>
     private static string EscapeLabel(string value) =>
         value.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n");
 }

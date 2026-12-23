@@ -82,6 +82,7 @@ public sealed class DjongJobs
         }
     }
 
+    /// <summary>Dequeues the highest-priority pending job (FIFO on ties), or <see langword="null"/> when empty.</summary>
     private DjongJob? TakeNext()
     {
         lock (_gate)

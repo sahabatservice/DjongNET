@@ -43,6 +43,7 @@ public static class DjongStatic
     }
 }
 
+/// <summary>Static file serving helpers on <see cref="DjongApp"/>.</summary>
 public sealed partial class DjongApp
 {
     /// <summary>

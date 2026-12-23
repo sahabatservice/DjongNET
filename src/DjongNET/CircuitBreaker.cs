@@ -121,6 +121,7 @@ public sealed class CircuitBreaker
         }
     }
 
+    /// <summary>Checks circuit state before executing an operation and throws <see cref="CircuitOpenException"/> when open.</summary>
     private void BeforeCall()
     {
         lock (_gate)
@@ -131,6 +132,7 @@ public sealed class CircuitBreaker
         }
     }
 
+    /// <summary>Transitions an open circuit to half-open once the reset timeout has elapsed. Caller must hold <c>_gate</c>.</summary>
     private void RefreshStateLocked()
     {
         if (_state == CircuitState.OPEN && _clock() - _openedAt >= _resetTimeout)
@@ -140,6 +142,7 @@ public sealed class CircuitBreaker
         }
     }
 
+    /// <summary>Records a successful call and closes a half-open circuit after enough consecutive successes.</summary>
     private void OnSuccess()
     {
         lock (_gate)
@@ -161,6 +164,7 @@ public sealed class CircuitBreaker
         }
     }
 
+    /// <summary>Records a failed call and opens the circuit when the failure threshold is reached or a half-open probe fails.</summary>
     private void OnFailure()
     {
         lock (_gate)
