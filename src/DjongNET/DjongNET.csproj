@@ -8,5 +8,13 @@
     <Authors>sahabatservice</Authors>
     <Description>Zero-dependency, batteries-included full-stack .NET 9 framework with Zero-API RPC, Schema Validator, Auth, Security Middlewares, Plugins, and MCP.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://sahabatservice.github.io/DjongNET/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/sahabatservice/DjongNET</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>djongnet;zero-dependency;fullstack;web-framework;rpc;mcp;dotnet9</PackageTags>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 </Project>
