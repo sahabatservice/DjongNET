@@ -11,6 +11,14 @@
 
 ## Mulai Cepat
 
+Pasang paket dari [NuGet.org](https://www.nuget.org/packages/DjongNET) atau buat kerangka aplikasi baru:
+
+```bash
+dotnet add package DjongNET
+# atau buat aplikasi baru
+npx create-djong net my-app
+```
+
 Buat aplikasi minimal di `Program.cs`:
 
 ```csharp

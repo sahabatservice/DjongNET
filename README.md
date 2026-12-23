@@ -8,13 +8,14 @@
 
 **Zero-Dependency, Batteries-Included Full-Stack .NET 9 Framework**
 
+[![NuGet](https://img.shields.io/nuget/v/DjongNET?style=flat-square&color=004880)](https://www.nuget.org/packages/DjongNET)
 [![CI](https://img.shields.io/github/actions/workflow/status/sahabatservice/DjongNET/ci.yml?branch=main&label=CI)](https://github.com/sahabatservice/DjongNET/actions/workflows/ci.yml)
 [![Docs Pages](https://img.shields.io/github/actions/workflow/status/sahabatservice/DjongNET/pages.yml?branch=main&label=Docs%20Pages)](https://github.com/sahabatservice/DjongNET/actions/workflows/pages.yml)
 [![Dependencies](https://img.shields.io/badge/Dependencies-0-16a34a)](./src/DjongNET/DjongNET.csproj)
 [![License](https://img.shields.io/badge/License-MIT-2563eb)](./LICENSE)
 [![.NET](https://img.shields.io/badge/.NET-9.0-512bd4)](https://dotnet.microsoft.com/)
 
-[Docs](https://sahabatservice.github.io/DjongNET/) · [Playground](https://sahabatservice.github.io/DjongLang/playground.html) · [Examples](#quick-start) · [Djong Ecosystem Portal](https://sahabatservice.github.io/)
+[NuGet](https://www.nuget.org/packages/DjongNET) · [Docs](https://sahabatservice.github.io/DjongNET/) · [Playground](https://sahabatservice.github.io/DjongLang/playground.html) · [Examples](#quick-start) · [Djong Ecosystem Portal](https://sahabatservice.github.io/)
 
 </div>
 
@@ -29,6 +30,14 @@ Named after the Nusantara *Djong* ocean-going vessels engineered for long-distan
 ---
 
 ## Quick Start
+
+Install `DjongNET` from [NuGet.org](https://www.nuget.org/packages/DjongNET) or scaffold a new project:
+
+```bash
+dotnet add package DjongNET
+# or scaffold a new app
+npx create-djong net my-app
+```
 
 Create a minimal `Program.cs` using `DjongApp`, `DjongSchema`, and the built-in MCP endpoint:
 
@@ -80,6 +89,13 @@ dotnet run --project src/DjongNET.Cli -- doctor
 ---
 
 ## Installation (Windows / macOS / Linux)
+
+**NuGet Package (Recommended):**
+
+```bash
+dotnet add package DjongNET
+npx create-djong net my-app
+```
 
 **Windows (PowerShell):**
 

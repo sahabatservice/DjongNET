@@ -8,13 +8,14 @@
 
 **Framework Full-Stack .NET 9 Tanpa Dependensi Eksternal dan Batteries-Included**
 
+[![NuGet](https://img.shields.io/nuget/v/DjongNET?style=flat-square&color=004880)](https://www.nuget.org/packages/DjongNET)
 [![CI](https://img.shields.io/github/actions/workflow/status/sahabatservice/DjongNET/ci.yml?branch=main&label=CI)](https://github.com/sahabatservice/DjongNET/actions/workflows/ci.yml)
 [![Docs Pages](https://img.shields.io/github/actions/workflow/status/sahabatservice/DjongNET/pages.yml?branch=main&label=Docs%20Pages)](https://github.com/sahabatservice/DjongNET/actions/workflows/pages.yml)
 [![Dependencies](https://img.shields.io/badge/Dependencies-0-16a34a)](./src/DjongNET/DjongNET.csproj)
 [![License](https://img.shields.io/badge/License-MIT-2563eb)](./LICENSE)
 [![.NET](https://img.shields.io/badge/.NET-9.0-512bd4)](https://dotnet.microsoft.com/)
 
-[Dokumentasi](https://sahabatservice.github.io/DjongNET/id/) · [Playground](https://sahabatservice.github.io/DjongLang/playground.html) · [Contoh](#mulai-cepat) · [Portal Ekosistem Djong](https://sahabatservice.github.io/)
+[NuGet](https://www.nuget.org/packages/DjongNET) · [Dokumentasi](https://sahabatservice.github.io/DjongNET/id/) · [Playground](https://sahabatservice.github.io/DjongLang/playground.html) · [Contoh](#mulai-cepat) · [Portal Ekosistem Djong](https://sahabatservice.github.io/)
 
 </div>
 
@@ -29,6 +30,14 @@ Terinspirasi dari kapal samudra *Djong* Nusantara yang dirancang untuk ketahanan
 ---
 
 ## Mulai Cepat
+
+Pasang `DjongNET` dari [NuGet.org](https://www.nuget.org/packages/DjongNET) atau buat proyek baru dengan scaffolding:
+
+```bash
+dotnet add package DjongNET
+# atau buat proyek baru
+npx create-djong net my-app
+```
 
 Buat file minimal `Program.cs` menggunakan `DjongApp`, `DjongSchema`, dan endpoint MCP bawaan:
 
@@ -80,6 +89,13 @@ dotnet run --project src/DjongNET.Cli -- doctor
 ---
 
 ## Instalasi (Windows / macOS / Linux)
+
+**Paket NuGet (Direkomendasikan):**
+
+```bash
+dotnet add package DjongNET
+npx create-djong net my-app
+```
 
 **Windows (PowerShell):**
 
