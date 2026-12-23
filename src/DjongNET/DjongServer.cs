@@ -44,18 +44,45 @@ public sealed class DjongServer : IDisposable
         try
         {
             var req = raw.Request;
-            using var ms = new MemoryStream();
-            await req.InputStream.CopyToAsync(ms);
+            var maxBytes = _app.MaxBodyBytes;
+            byte[] bodyBytes;
+            if (req.ContentLength64 > maxBytes)
+            {
+                // Avoid reading oversized bodies into memory; pass a minimal sentinel slice so HandleAsync returns 413.
+                bodyBytes = new byte[maxBytes + 1];
+            }
+            else
+            {
+                using var ms = new MemoryStream();
+                var buffer = new byte[8192];
+                long total = 0;
+                int read;
+                while ((read = await req.InputStream.ReadAsync(buffer)) > 0)
+                {
+                    total += read;
+                    if (total > maxBytes)
+                    {
+                        ms.SetLength(0);
+                        bodyBytes = new byte[maxBytes + 1];
+                        goto Dispatch;
+                    }
+                    ms.Write(buffer, 0, read);
+                }
+                bodyBytes = ms.ToArray();
+            }
+
+        Dispatch:
             var headers = new Dictionary<string, string>();
             foreach (var key in req.Headers.AllKeys)
                 if (key is not null) headers[key] = req.Headers[key] ?? "";
 
-            var ctx = await _app.HandleAsync(req.HttpMethod, req.RawUrl ?? "/", headers, ms.ToArray(), req.RemoteEndPoint?.Address.ToString() ?? "127.0.0.1");
+            var ctx = await _app.HandleAsync(req.HttpMethod, req.RawUrl ?? "/", headers, bodyBytes, req.RemoteEndPoint?.Address.ToString() ?? "127.0.0.1");
 
             var res = raw.Response;
             res.StatusCode = ctx.Status;
             foreach (var (k, v) in ctx.ResHeaders)
             {
+                if (HasCrlfOrNull(k) || HasCrlfOrNull(v)) continue;
                 if (k.Equals("content-type", StringComparison.OrdinalIgnoreCase)) res.ContentType = v;
                 else if (!k.Equals("content-length", StringComparison.OrdinalIgnoreCase)) res.Headers.Set(k, v);
             }
@@ -68,6 +95,10 @@ public sealed class DjongServer : IDisposable
             try { raw.Response.Abort(); } catch { /* connection already gone */ }
         }
     }
+
+    /// <summary>Returns <see langword="true"/> when a header name or value contains CR, LF, or NUL bytes.</summary>
+    private static bool HasCrlfOrNull(string? s) =>
+        s is not null && s.AsSpan().IndexOfAny('\r', '\n', '\0') >= 0;
 
     /// <summary>Blocks until the server stops.</summary>
     public Task WaitAsync() => _loop;

@@ -772,5 +772,47 @@ await Test("Visual Studio UI (GET /__djong/studio) and production 404 guard", as
     }
 });
 
+await Test("Security hardening: 500 redaction, CRLF header guard, static traversal, bounded server body", async () =>
+{
+    var app = new DjongApp("HardenedApp", maxBodyBytes: 64);
+    app.Get("/crash", _ => throw new InvalidOperationException("internal /etc/secret/db.conn failure"));
+    app.Get("/hdr", ctx =>
+    {
+        ctx.SetHeader("X-Safe", "ok");
+        ctx.Text("ok");
+    });
+
+    var err = await app.HandleAsync("GET", "/crash");
+    AssertEq(err.Status, 500);
+    AssertEq(err.ResText.Contains("/etc/secret"), false, "500 response must not leak internal exception message");
+    AssertEq(err.ResText.Contains("Internal server error"), true);
+
+    var crlfBlocked = false;
+    try
+    {
+        var ctx = new DjongContext("GET", "/");
+        ctx.SetHeader("X-Test", "ok\r\nSet-Cookie: evil=1");
+    }
+    catch (ArgumentException)
+    {
+        crlfBlocked = true;
+    }
+    AssertEq(crlfBlocked, true, "SetHeader must reject CRLF header injection");
+
+    var rootDir = Path.GetTempPath();
+    AssertEq(DjongStatic.Resolve(rootDir, "..\\secret.txt") is null, true);
+    AssertEq(DjongStatic.Resolve(rootDir, "file\0.txt") is null, true);
+    AssertEq(DjongStatic.Resolve(rootDir, "C:/Windows/win.ini") is null, true);
+
+    var auth = new DjongAuth("secret");
+    AssertEq(auth.VerifyPassword("pw", "pbkdf2$nothex$nothex"), false);
+    AssertEq(auth.VerifyToken("malformed") is null, true);
+
+    using var server = app.Listen(0);
+    using var http = new HttpClient();
+    using var oversizeResp = await http.PostAsync($"{server.Url}/hdr", new ByteArrayContent(new byte[128]));
+    AssertEq((int)oversizeResp.StatusCode, 413);
+});
+
 Console.WriteLine($"\n[DjongNET] Passed: {passed}, Failed: {failed}");
 return failed > 0 ? 1 : 0;

@@ -33,7 +33,9 @@ public static class DjongMiddlewares
             var any = o.Origins.Contains("*");
             string? allow = null;
             if (any) allow = "*";
-            else if (origin is not null && o.Origins.Contains(origin, StringComparer.OrdinalIgnoreCase))
+            else if (origin is not null
+                && origin.AsSpan().IndexOfAny('\r', '\n', '\0') < 0
+                && o.Origins.Contains(origin, StringComparer.OrdinalIgnoreCase))
             {
                 allow = origin;
                 ctx.ResHeaders["vary"] = "Origin"; // response depends on the Origin header

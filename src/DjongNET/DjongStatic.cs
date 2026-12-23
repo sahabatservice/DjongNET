@@ -26,10 +26,11 @@ public static class DjongStatic
     /// </summary>
     public static string? Resolve(string root, string relative)
     {
+        if (relative.AsSpan().IndexOfAny('\0', '\r', '\n') >= 0) return null;
         string decoded;
         try { decoded = Uri.UnescapeDataString(relative); }
         catch { return null; }
-        if (decoded.Contains('\0')) return null;
+        if (decoded.AsSpan().IndexOfAny("\0\r\n:") >= 0) return null;
         decoded = decoded.Replace('\\', '/').TrimStart('/');
         if (decoded.Split('/').Any(s => s == "..")) return null;
         var rootFull = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);

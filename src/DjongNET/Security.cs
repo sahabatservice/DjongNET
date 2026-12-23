@@ -124,8 +124,11 @@ public static class DjongTotp
     /// <summary>Verifies a code allowing <paramref name="window"/> periods of clock drift in either direction (constant time compare).</summary>
     public static bool Verify(string base32Secret, string code, long? unixSeconds = null, int window = 1, int digits = 6, int period = 30)
     {
+        if (string.IsNullOrWhiteSpace(base32Secret) || string.IsNullOrEmpty(code)) return false;
         var now = unixSeconds ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        var key = Base32Decode(base32Secret);
+        byte[] key;
+        try { key = Base32Decode(base32Secret); }
+        catch (FormatException) { return false; }
         for (var i = -window; i <= window; i++)
         {
             var expected = CodeFromKey(key, now + (long)i * period, digits, period);
