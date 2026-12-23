@@ -7,6 +7,8 @@ namespace DjongNET.Cli;
 /// <summary>Zero-dependency static documentation site builder for GitHub Pages (<c>dist-site/</c>).</summary>
 internal static class DocsBuilder
 {
+    private const string SiteBaseUrl = "https://sahabatservice.github.io/DjongNET";
+
     private sealed record DocChapter(string Slug, string Title, string TitleId);
 
     private sealed record EcosystemProject(string Name, string BaseUrl, string Tagline);
@@ -92,11 +94,15 @@ internal static class DocsBuilder
                 Encoding.UTF8);
         }
 
+        var utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
         File.Copy(Path.Combine(outDir, "getting-started.html"), Path.Combine(outDir, "index.html"), overwrite: true);
         File.Copy(Path.Combine(outDir, "id", "getting-started.html"), Path.Combine(outDir, "id", "index.html"), overwrite: true);
-        File.WriteAllText(Path.Combine(outDir, "playground.html"), PlaygroundPage(), Encoding.UTF8);
+        File.WriteAllText(Path.Combine(outDir, "playground.html"), PlaygroundPage(), utf8NoBom);
+        File.WriteAllText(Path.Combine(outDir, "robots.txt"), BuildRobotsTxt(), utf8NoBom);
+        File.WriteAllText(Path.Combine(outDir, "sitemap.xml"), BuildSitemapXml(), utf8NoBom);
+        File.WriteAllText(Path.Combine(outDir, "llms.txt"), BuildLlmsTxt(), utf8NoBom);
 
-        Console.WriteLine($"[DjongNET] Built {Chapters.Length * 2} bilingual documentation pages + playground.html in {outDir}");
+        Console.WriteLine($"[DjongNET] Built {Chapters.Length * 2} bilingual documentation pages + playground.html + SEO/GEO files in {outDir}");
         return 0;
     }
 
@@ -112,6 +118,153 @@ internal static class DocsBuilder
     }
 
     private static string Esc(string s) => WebUtility.HtmlEncode(s);
+
+    private static string JsonEsc(string s)
+    {
+        var sb = new StringBuilder(s.Length);
+        foreach (var c in s)
+        {
+            switch (c)
+            {
+                case '\\': sb.Append("\\\\"); break;
+                case '"': sb.Append("\\\""); break;
+                case '\n': sb.Append("\\n"); break;
+                case '\r': sb.Append("\\r"); break;
+                case '\t': sb.Append("\\t"); break;
+                case '<': sb.Append("\\u003c"); break;
+                case '>': sb.Append("\\u003e"); break;
+                default: sb.Append(c); break;
+            }
+        }
+        return sb.ToString();
+    }
+
+    private static string RenderSeoHead(string title, string lang, string activeSlug)
+    {
+        var isId = lang == "id";
+        var enUrl = $"{SiteBaseUrl}/{activeSlug}.html";
+        var idUrl = $"{SiteBaseUrl}/id/{activeSlug}.html";
+        var canonicalUrl = isId ? idUrl : enUrl;
+        var fullTitle = $"{title} - DjongNET";
+        var description = isId
+            ? $"Dokumentasi DjongNET: {title}. Framework web full-stack .NET 9 tanpa dependensi NuGet dengan Zero-API RPC, reactive signals, SSE, MCP, dan keamanan bawaan."
+            : $"DjongNET documentation: {title}. Zero-dependency .NET 9 full-stack web framework with Zero-API RPC, reactive signals, SSE, MCP, and built-in security.";
+
+        var jsonLd =
+            "{\"@context\":\"https://schema.org\",\"@graph\":[" +
+            "{\"@type\":\"SoftwareApplication\"," +
+            "\"name\":\"DjongNET\"," +
+            "\"applicationCategory\":\"DeveloperApplication\"," +
+            "\"operatingSystem\":\"Cross-platform (.NET 9+)\"," +
+            "\"softwareVersion\":\"0.1.0\"," +
+            "\"programmingLanguage\":\"C#\"," +
+            "\"license\":\"https://opensource.org/licenses/MIT\"," +
+            $"\"url\":\"{SiteBaseUrl}/\"," +
+            "\"codeRepository\":\"https://github.com/sahabatservice/DjongNET\"," +
+            "\"description\":\"Zero-dependency full-stack .NET 9 web framework with Zero-API RPC, reactive signals, SSE realtime, MCP server, and built-in security.\"}," +
+            "{\"@type\":\"TechArticle\"," +
+            $"\"headline\":\"{JsonEsc(fullTitle)}\"," +
+            $"\"description\":\"{JsonEsc(description)}\"," +
+            $"\"inLanguage\":\"{JsonEsc(lang)}\"," +
+            $"\"url\":\"{JsonEsc(canonicalUrl)}\"," +
+            "\"isPartOf\":{\"@type\":\"WebSite\",\"name\":\"DjongNET Documentation\",\"url\":\"" + SiteBaseUrl + "/\"}}" +
+            "]}";
+
+        return $"""
+  <meta name="description" content="{Esc(description)}" />
+  <link rel="canonical" href="{Esc(canonicalUrl)}" />
+  <link rel="alternate" hreflang="en" href="{Esc(enUrl)}" />
+  <link rel="alternate" hreflang="id" href="{Esc(idUrl)}" />
+  <link rel="alternate" hreflang="x-default" href="{Esc(enUrl)}" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="{Esc(fullTitle)}" />
+  <meta property="og:description" content="{Esc(description)}" />
+  <meta property="og:url" content="{Esc(canonicalUrl)}" />
+  <meta property="og:site_name" content="DjongNET" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="{Esc(fullTitle)}" />
+  <meta name="twitter:description" content="{Esc(description)}" />
+  <script type="application/ld+json">{jsonLd}</script>
+""";
+    }
+
+    private static string BuildRobotsTxt() =>
+        $"""
+User-agent: *
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: {SiteBaseUrl}/sitemap.xml
+""";
+
+    private static string BuildSitemapXml()
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
+        sb.AppendLine("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">");
+        sb.AppendLine($"  <url><loc>{SiteBaseUrl}/</loc></url>");
+        sb.AppendLine($"  <url><loc>{SiteBaseUrl}/id/</loc></url>");
+        foreach (var ch in Chapters)
+        {
+            sb.AppendLine($"  <url><loc>{SiteBaseUrl}/{ch.Slug}.html</loc></url>");
+        }
+        foreach (var ch in Chapters)
+        {
+            sb.AppendLine($"  <url><loc>{SiteBaseUrl}/id/{ch.Slug}.html</loc></url>");
+        }
+        sb.AppendLine($"  <url><loc>{SiteBaseUrl}/playground.html</loc></url>");
+        sb.AppendLine("</urlset>");
+        return sb.ToString();
+    }
+
+    private static string BuildLlmsTxt()
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("# DjongNET");
+        sb.AppendLine();
+        sb.AppendLine("> Zero-dependency full-stack .NET 9 web framework (0 NuGet dependencies) built on the .NET BCL for 20-year longevity.");
+        sb.AppendLine();
+        sb.AppendLine("## Overview");
+        sb.AppendLine("- Runtime: .NET 9+ (C#, pure BCL, 0 external NuGet packages)");
+        sb.AppendLine("- Core Capabilities: HTTP/1.1 router & middleware, Zero-API RPC (`/__djong/rpc/*`) with schema validation, reactive signals micro-client (`/__djong/client.js`), SSE realtime pub/sub (`/__djong/live`), native MCP server (`/__djong/mcp`), SSR templates, zero-SDK AI client, SQLite/storage & backend batteries, Prometheus metrics, and built-in security (CSRF, SSRF guard, HMAC sessions, CSP, rate limiting).");
+        sb.AppendLine("- Repository: https://github.com/sahabatservice/DjongNET");
+        sb.AppendLine("- Djong Ecosystem Portal: https://sahabatservice.github.io/");
+        sb.AppendLine();
+        sb.AppendLine("## Documentation (English)");
+        foreach (var ch in Chapters)
+        {
+            sb.AppendLine($"- [{ch.Title}]({SiteBaseUrl}/{ch.Slug}.html)");
+        }
+        sb.AppendLine($"- [Live Playground]({SiteBaseUrl}/playground.html)");
+        sb.AppendLine();
+        sb.AppendLine("## Documentation (Bahasa Indonesia)");
+        foreach (var ch in Chapters)
+        {
+            sb.AppendLine($"- [{ch.TitleId}]({SiteBaseUrl}/id/{ch.Slug}.html)");
+        }
+        sb.AppendLine();
+        sb.AppendLine("## Djong Ecosystem");
+        sb.AppendLine("- [Djong Ecosystem Hub](https://sahabatservice.github.io/)");
+        foreach (var item in Ecosystem)
+        {
+            sb.AppendLine($"- [{item.Name}]({item.BaseUrl}) - {item.Tagline}");
+        }
+        return sb.ToString();
+    }
 
     private static string Slugify(string text)
     {
@@ -368,6 +521,7 @@ internal static class DocsBuilder
         var idHref = $"{rootPrefix}id/{activeSlug}.html";
         var ecoSwitchHtml = RenderEcosystemSwitcher(isId);
         var ecoPromoHtml = RenderEcosystemPromo(isId);
+        var seoHead = RenderSeoHead(title, lang, activeSlug);
 
         return $$"""
 <!doctype html>
@@ -377,6 +531,7 @@ internal static class DocsBuilder
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" type="image/svg+xml" href="{{rootPrefix}}assets/favicon.svg" />
   <title>{{Esc(title)}} - DjongNET</title>
+{{seoHead}}
   <style>
     :root { --bg: #0b1120; --surface: #0f172a; --surface-2: #111827; --border: #1e293b; --text: #e2e8f0; --muted: #94a3b8; --heading: #f8fafc; --accent: #38bdf8; --accent-soft: rgba(56, 189, 248, 0.12); }
     * { box-sizing: border-box; }
@@ -495,6 +650,19 @@ internal static class DocsBuilder
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
   <title>Live Playground - DjongNET</title>
+  <meta name="description" content="Interactive zero-dependency DjongNET Live Playground for reactive signals and Zero-API RPC." />
+  <link rel="canonical" href="https://sahabatservice.github.io/DjongNET/playground.html" />
+  <link rel="alternate" hreflang="en" href="https://sahabatservice.github.io/DjongNET/playground.html" />
+  <link rel="alternate" hreflang="x-default" href="https://sahabatservice.github.io/DjongNET/playground.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Live Playground - DjongNET" />
+  <meta property="og:description" content="Interactive zero-dependency DjongNET Live Playground for reactive signals and Zero-API RPC." />
+  <meta property="og:url" content="https://sahabatservice.github.io/DjongNET/playground.html" />
+  <meta property="og:site_name" content="DjongNET" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Live Playground - DjongNET" />
+  <meta name="twitter:description" content="Interactive zero-dependency DjongNET Live Playground for reactive signals and Zero-API RPC." />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"DjongNET","applicationCategory":"DeveloperApplication","operatingSystem":"Cross-platform (.NET 9+)","softwareVersion":"0.1.0","programmingLanguage":"C#","license":"https://opensource.org/licenses/MIT","url":"https://sahabatservice.github.io/DjongNET/","codeRepository":"https://github.com/sahabatservice/DjongNET","description":"Zero-dependency full-stack .NET 9 web framework with Zero-API RPC, reactive signals, SSE realtime, MCP server, and built-in security."},{"@type":"TechArticle","headline":"Live Playground - DjongNET","description":"Interactive zero-dependency DjongNET Live Playground for reactive signals and Zero-API RPC.","inLanguage":"en","url":"https://sahabatservice.github.io/DjongNET/playground.html","isPartOf":{"@type":"WebSite","name":"DjongNET Documentation","url":"https://sahabatservice.github.io/DjongNET/"}}]}</script>
   <style>
     :root { --bg: #0b1120; --surface: #0f172a; --surface-2: #111827; --border: #1e293b; --text: #e2e8f0; --muted: #94a3b8; --heading: #f8fafc; --accent: #38bdf8; --accent-soft: rgba(56, 189, 248, 0.14); --ok: #34d399; }
     * { box-sizing: border-box; }
