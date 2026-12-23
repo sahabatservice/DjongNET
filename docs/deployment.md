@@ -59,4 +59,26 @@ server {
 - Configure orchestrator liveness/readiness probes against `GET /__djong/health`.
 - Publish bilingual project documentation to GitHub Pages using `.github/workflows/pages.yml`, which executes `dotnet run --project src/DjongNET.Cli -- build:docs` and deploys `dist-site/`.
 
+## Production Docker & Compose
+
+The repository includes a multi-stage, zero-dependency `Dockerfile` and `docker-compose.yml`:
+
+- **Zero-dependency multi-stage build**: Publishes with `mcr.microsoft.com/dotnet/sdk:9.0` and copies only the Release output into `mcr.microsoft.com/dotnet/runtime:9.0` (zero external NuGet packages).
+- **Non-root execution**: Runs as the unprivileged .NET runtime user (`USER $APP_UID`).
+- **Production environment**: Sets `DJONG_ENV=production`, `DOTNET_ENVIRONMENT=Production`, and `PORT=5000`.
+- **Built-in healthcheck**: Checks `GET /__djong/health` on `127.0.0.1:5000` every 30 seconds.
+
+Build and run with Docker Compose:
+
+```bash
+docker compose up --build -d
+```
+
+Inspect container status and logs:
+
+```bash
+docker compose ps
+docker compose logs -f
+```
+
 Next: [Migration Guides](./migration-guides.md).

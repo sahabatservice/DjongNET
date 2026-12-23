@@ -67,4 +67,81 @@ var ok = DjongTotp.Verify(secret, code, window: 1);
 - **Pelindung Formula CSV**: `DjongApp.ToCsv(rows)` menetralkan sel yang diawali `=`, `+`, `-`, `@`, `\t`, atau `\r` dengan menambahkan tanda petik tunggal `'`.
 - **NDJSON**: `DjongNdjson.Export(rows)` dan `DjongNdjson.Parse(text)` menyediakan format JSON per baris yang aman untuk streaming.
 
+## Kontrol Keamanan Enterprise
+
+DjongNET menyertakan lima kontrol keamanan tingkat enterprise bawaan yang dibangun sepenuhnya di atas .NET 9 BCL.
+
+### 1. Pelindung SSRF (`DjongSecurity.IsSafeExternalUrl`)
+
+Validasi URL eksternal sebelum mengirim permintaan HTTP dari sisi server:
+
+```csharp
+DjongSecurity.IsSafeExternalUrl("https://api.example.com/hook");    // true
+DjongSecurity.IsSafeExternalUrl("http://localhost:5000/admin");     // false
+DjongSecurity.IsSafeExternalUrl("http://10.0.0.5/internal");        // false (RFC1918)
+DjongSecurity.IsSafeExternalUrl("http://169.254.169.254/latest/");  // false (link-local / metadata cloud)
+DjongSecurity.IsSafeExternalUrl("http://[::1]/");                   // false (loopback/privat IPv6)
+```
+
+Menolak skema non-HTTP(S), `localhost`, `*.local`, `0.0.0.0`, loopback (`127.0.0.0/8`, `::1`), jaringan privat RFC1918, metadata cloud link-local (`169.254.0.0/16`), CGNAT (`100.64.0.0/10`), IPv6 unique-local (`fc00::/7`), IPv6 link-local (`fe80::/10`), serta alamat IPv4-mapped IPv6.
+
+### 2. CSP + Nonce Per-Permintaan & HSTS (`DjongMiddlewares.SecureHeaders`)
+
+Konfigurasikan `Content-Security-Policy` ketat dengan nonce kriptografis per permintaan (`ctx.CspNonce` / `ctx.Items["csp_nonce"]`) dan `Strict-Transport-Security` (HSTS):
+
+```csharp
+app.Use(DjongMiddlewares.SecureHeaders(csp: true, hsts: true));
+
+app.Get("/page", ctx =>
+{
+    ctx.Text($"Nonce: {ctx.CspNonce}");
+});
+```
+
+### 3. Pencabutan Token (`jti`) & Penguncian Login Brute-Force (`DjongAuth`)
+
+Token dari `app.Auth.SignToken()` otomatis menyertakan klaim `jti` unik. Cabut token seketika dan kunci percobaan login gagal berulang:
+
+```csharp
+var token = app.Auth.SignToken(new() { ["sub"] = "u1" }, ttlSeconds: 3600);
+app.Auth.RevokeToken(token); // VerifyToken(token) berikutnya mengembalikan null
+app.Auth.IsRevoked(jti);     // true
+
+// Penguncian brute-force (default: maxAttempts = 5, lockoutSeconds = 900)
+if (app.Auth.IsLockedOut(email))
+{
+    ctx.Json(new { ok = false, error = "Too many failed attempts" }, 429);
+    return;
+}
+app.Auth.RecordFailedLogin(email, maxAttempts: 5, lockoutSeconds: 900);
+app.Auth.ResetLoginAttempts(email);
+```
+
+### 4. Redaksi Rahasia Otomatis (`DjongSecurity.RedactSecrets`)
+
+Mengkloning dictionary dan struktur JSON secara rekursif sambil mengganti key sensitif (`password`, `secret`, `token`, `authorization`, `cookie`, `set-cookie`, `api_key`, `apikey`, `x-api-key`) dengan `"[REDACTED]"`:
+
+```csharp
+var safe = DjongSecurity.RedactSecrets(new Dictionary<string, object?>
+{
+    ["user"] = "alice",
+    ["password"] = "S3cur3P@ss!",
+    ["headers"] = new Dictionary<string, string> { ["Authorization"] = "Bearer tok_1" },
+});
+```
+
+### 5. Webhook HMAC-SHA256 dengan Jendela Replay (`DjongWebhooks`)
+
+Tandatangani, verifikasi secara constant-time dengan jendela replay 300 detik, dan kirim webhook dengan proteksi SSRF:
+
+```csharp
+var hooks = new DjongWebhooks("whsec_live_123");
+var ts = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+var sig = hooks.Sign(payload, ts);
+var valid = hooks.Verify(payload, sig, ts, maxAgeSeconds: 300);
+
+// Memeriksa DjongSecurity.IsSafeExternalUrl() sebelum mengirim
+await hooks.SendAsync("https://partner.example.com/webhook", payload);
+```
+
 Selanjutnya: [Plugin & Ekstensi](./plugins-and-extending.md).

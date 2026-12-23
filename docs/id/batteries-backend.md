@@ -90,4 +90,53 @@ var port = env.GetInt("PORT", 3000);
 var debug = env.GetBool("DEBUG", false);
 ```
 
+## Baterai Lanjutan
+
+### SSE Realtime (`LiveHub` + `/__djong/live`)
+
+Hub pub/sub Server-Sent Events yang thread-safe dengan riwayat replay terbatas dan pemformatan frame SSE, tersedia melalui `GET /__djong/live`:
+
+```csharp
+var hub = new LiveHub(maxHistory: 50);
+var frame = LiveHub.FormatEvent("orders.created", new { id = 101 }, id: "1");
+```
+
+### WebSocket Native RFC 6455 (`DjongWebSocket`)
+
+Perhitungan handshake RFC 6455 dan encoder/decoder frame (`DjongWebSocketFrame`) tanpa dependensi eksternal:
+
+```csharp
+var accept = DjongWebSocket.ComputeAcceptKey(clientKey);
+byte[] frame = DjongWebSocket.EncodeFrame("hello", opcode: 0x1);
+```
+
+### Klien AI Zero-SDK (`DjongAI`)
+
+Klien chat completions OpenAI-compatible berbasis `HttpClient` dengan proteksi SSRF aktif secara default (`allowPrivateUrls: false`):
+
+```csharp
+var ai = new DjongAI(apiKey: env.Get("OPENAI_API_KEY"), defaultModel: "gpt-4o-mini");
+```
+
+### Telemetri & Prometheus (`DjongTelemetry` + `/__djong/metrics`)
+
+Kumpulkan jumlah permintaan per route, total error, dan latensi via `DjongTelemetry.Middleware()` serta sajikan format teks Prometheus di `GET /__djong/metrics`:
+
+```csharp
+var telemetry = new DjongTelemetry();
+app.Use(telemetry.Middleware());
+```
+
+### Circuit Breaker (`CircuitBreaker`)
+
+Lindungi ketergantungan eksternal dengan state machine `CircuitState` (`CLOSED` / `OPEN` / `HALF_OPEN`), melempar `CircuitOpenException` secara cepat saat sirkuit terbuka:
+
+```csharp
+var breaker = new CircuitBreaker(failureThreshold: 5, resetTimeout: TimeSpan.FromSeconds(30), halfOpenMaxSuccesses: 1);
+```
+
+### Visual Studio UI (`/__djong/studio`)
+
+Pantau route, RPC actions, plugin, dan status kesehatan runtime langsung di browser pada `GET /__djong/studio`.
+
 Selanjutnya: [Keamanan & 20 Tahun](./security-and-longevity.md).

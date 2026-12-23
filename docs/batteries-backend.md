@@ -90,4 +90,53 @@ var port = env.GetInt("PORT", 3000);
 var debug = env.GetBool("DEBUG", false);
 ```
 
+## Advanced Batteries
+
+### SSE Realtime (`LiveHub` + `/__djong/live`)
+
+Thread-safe Server-Sent Events pub/sub hub with bounded replay history and SSE frame formatting, exposed over `GET /__djong/live`:
+
+```csharp
+var hub = new LiveHub(maxHistory: 50);
+var frame = LiveHub.FormatEvent("orders.created", new { id = 101 }, id: "1");
+```
+
+### Native RFC 6455 WebSocket (`DjongWebSocket`)
+
+Zero-dependency RFC 6455 handshake calculation and frame encoder/decoder (`DjongWebSocketFrame`):
+
+```csharp
+var accept = DjongWebSocket.ComputeAcceptKey(clientKey);
+byte[] frame = DjongWebSocket.EncodeFrame("hello", opcode: 0x1);
+```
+
+### Zero-SDK AI Client (`DjongAI`)
+
+OpenAI-compatible chat completions client over `HttpClient` with SSRF protection enabled by default (`allowPrivateUrls: false`):
+
+```csharp
+var ai = new DjongAI(apiKey: env.Get("OPENAI_API_KEY"), defaultModel: "gpt-4o-mini");
+```
+
+### Telemetry & Prometheus (`DjongTelemetry` + `/__djong/metrics`)
+
+Collect per-route request counts, error totals, and latencies via `DjongTelemetry.Middleware()` and expose Prometheus text exposition format at `GET /__djong/metrics`:
+
+```csharp
+var telemetry = new DjongTelemetry();
+app.Use(telemetry.Middleware());
+```
+
+### Circuit Breaker (`CircuitBreaker`)
+
+Protect outbound dependencies with the `CircuitState` (`CLOSED` / `OPEN` / `HALF_OPEN`) state machine, failing fast with `CircuitOpenException` when tripped:
+
+```csharp
+var breaker = new CircuitBreaker(failureThreshold: 5, resetTimeout: TimeSpan.FromSeconds(30), halfOpenMaxSuccesses: 1);
+```
+
+### Visual Studio UI (`/__djong/studio`)
+
+Inspect routes, RPC actions, plugins, and runtime health directly in the browser at `GET /__djong/studio`.
+
 Next: [Security & 20-Year Longevity](./security-and-longevity.md).
