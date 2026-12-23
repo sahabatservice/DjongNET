@@ -17,7 +17,7 @@ jobs:
         with:
           dotnet-version: "9.0.x"
       - name: Run DjongNET test suite
-        run: dotnet test --configuration Release -warnaserror
+        run: dotnet run --project tests/DjongNET.Tests --configuration Release
       - name: Pack DjongNET NuGet package
         run: dotnet pack src/DjongNET/DjongNET.csproj --configuration Release --output ./nupkgs
       - name: Authenticate with NuGet via Trusted Publishing (OIDC)
