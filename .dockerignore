@@ -1,0 +1,12 @@
+.git
+.github
+.env
+.env.*
+dist
+dist-site
+**/bin/
+**/obj/
+TestResults/
+*.user
+*.suo
+*.log
